@@ -1,0 +1,6 @@
+[project]
+name = "vibe-review"
+version = "0.1.0"
+description = "Vibration envelope review for a fixture bench"
+requires-python = ">=3.11"
+dependencies = []

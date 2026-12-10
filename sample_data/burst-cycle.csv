@@ -1,0 +1,5 @@
+key,fixture,specimen,epoch,tick,channel,command,observed,quality,units
+p1,bench-4,pad-4,3,1,sample,10,7,1,relative
+p1,bench-4,pad-4,3,1,drive,10,14,1,relative
+p2,bench-4,pad-4,3,2,sample,20,12,1,relative
+p2,bench-4,pad-4,3,2,drive,20,24,1,relative
