@@ -41,6 +41,7 @@ def demo(desk):
                                                shift="morning", operator="lee"))
     response = desk.call("/work/return", dict(id=reservation["id"], operator="lee",
                                                result=dict(verdict="within-limit", source="ref-17",
-                                                           note="independent run", values=[0.2, -0.2])))
+                                                           note="independent run", values=[0.2, -0.2],
+                                                           independent=True)))
     use = desk.call("/work/disposition", source)
     return dict(review=reviewed, received=response, disposition=use)

@@ -7,9 +7,9 @@ import sqlite3
 
 from .baseline import Models, Transfer, candidates, fit, holdout, profile, residual_reduction
 from .envelopes import exceedances, quantiles
-from .docket import Board, place_intervals, return_summary, slot_usage
+from .docket import Board, choose_action, place_intervals, return_summary, slot_usage
 from .regimes import Regime, Regimes, compare_programs, fixture_spans, phase_check, regime_transitions
-from .reports import Reviews, assess, chronology, compare, csv_trace, excursion_log, spread_history, table
+from .reports import Reviews, assess, chronology, compare, contrast, csv_trace, excursion_log, spread_history, table
 from .sensing import Archive, Recording, clocks
 
 
@@ -42,6 +42,7 @@ class Desk:
             "/models/compare": self.compare_models,
             "/models/holdout": lambda d: holdout(d["version"], Recording.read(d["pulses"]), d["cutoff"], d.get("fixture")),
             "/review/run": self.review,
+            "/review/contrast": self.review_contrast,
             "/review/get": lambda d: self.reviews.get(d["id"]),
             "/review/list": self.find_reviews,
             "/review/compare": lambda d: compare(self.reviews.get(d["before"]), self.reviews.get(d["after"])),
@@ -52,9 +53,11 @@ class Desk:
             "/review/quantiles": self.quantiles,
             "/review/chronology": lambda d: chronology(self.reviews.get(d["id"]), d["gap"]),
             "/work/open": self.open_work,
-            "/work/return": lambda d: self.board.receive(d["id"], d["operator"], d["result"]),
+            "/work/reserve": self.reserve_work,
+            "/work/return": self.return_work,
             "/work/disposition": lambda d: self.board.disposition(d["fixture"], d["epoch"]),
             "/work/show": lambda d: self.board.get(d["id"]),
+            "/work/quota": lambda d: self.board.quota(d["fixture"], d["shift"]),
             "/work/shift": self.shift,
             "/work/slots": lambda d: place_intervals(d["schedule"], d["duration"], d.get("booked", [])),
         }
@@ -118,6 +121,23 @@ class Desk:
         report = assess(regime, model, recording, data.get("program"))
         return {"id": self.reviews.put(report), "report": report}
 
+    def _recording(self, data):
+        if "capture" in data:
+            return self.archive.get(data["capture"]), data["capture"]
+        return Recording.read(data["pulses"]), data.get("capture")
+
+    def review_contrast(self, data, recording=None):
+        regime = self.regimes.get(data["fixture"], data["epoch"])
+        model = self.models.installed(regime.fixture, regime.epoch)
+        if recording is None:
+            recording, capture = self._recording(data)
+        else:
+            capture = data.get("capture")
+        diagnosis = contrast(regime, model, recording, data.get("program"),
+                             data.get("required_amplitudes", 2))
+        diagnosis["capture"] = capture
+        return diagnosis
+
     def find_reviews(self, data):
         return self.reviews.find(data["fixture"], data["epoch"], data.get("after", ""),
                                  data.get("status"), data.get("limit", 60))
@@ -138,6 +158,53 @@ class Desk:
 
     def open_work(self, data):
         return self.board.open(data["id"], data["assessment"], data["kind"], data["shift"], data["operator"])
+
+    def reserve_work(self, data):
+        """Apply the one-slot selection strategy and hand back a claimable ticket."""
+        assessment = self.reviews.get(data["assessment"])
+        scope = assessment["regime"]
+        regime = self.regimes.get(scope["fixture"], scope["epoch"])
+        model = self.models.get(assessment["model"])
+        if "capture" in data:
+            recording = self.archive.get(data["capture"])
+        else:
+            recording = Recording.read(data.get("pulses", []))
+        diagnosis = contrast(regime, model, recording, data.get("program"),
+                             data.get("required_amplitudes", 2))
+        decision = choose_action(diagnosis, data.get("demands", ["sweep", "piece"]))
+        ticket = self.board.open(data["id"], data["assessment"], decision["action"],
+                                 data["shift"], data["operator"])
+        return dict(reservation=ticket, decision=decision, diagnosis=dict(
+            conclusion=diagnosis["conclusion"], evidence_gaps=diagnosis["evidence_gaps"],
+            releaseable=diagnosis["releaseable"], coverage=diagnosis["coverage"],
+            conflicts=diagnosis["conflicts"]))
+
+    def return_work(self, data):
+        result = data["result"]
+        evidence = None
+        if "capture" in result or "pulses" in result:
+            job = self.board.get(data["id"])
+            scope = job["scope"]
+            regime = self.regimes.get(scope["fixture"], scope["epoch"])
+            model = self.models.installed(scope["fixture"], scope["epoch"])
+            recording = (self.archive.get(result["capture"]) if "capture" in result
+                         else Recording.read(result["pulses"]))
+            evidence = contrast(regime, model, recording, None,
+                                job["requirement"]["min_amplitudes"])
+            # Scope must reflect where the evidence itself was recorded, so a
+            # capture taken after a remount cannot validate the old ticket.
+            evidence_scope = self._evidence_scope(recording)
+            if evidence_scope is not None:
+                evidence["scope"] = evidence_scope
+        return self.board.receive(data["id"], data["operator"], result, evidence)
+
+    @staticmethod
+    def _evidence_scope(recording):
+        scopes = {(pulse.fixture, pulse.epoch, pulse.specimen) for pulse in recording.select()}
+        if len(scopes) == 1:
+            fixture, epoch, specimen = next(iter(scopes))
+            return dict(fixture=fixture, epoch=epoch, specimen=specimen)
+        return None
 
     def shift(self, data):
         jobs = self.board.shift(data["shift"])

@@ -4,7 +4,8 @@ from tests.support import LocalDesk
 
 
 def signed(**update):
-    return dict(verdict="within-limit", source="bench-12", note="isolated check", values=[0.1,-0.1]) | update
+    return dict(verdict="within-limit", source="bench-12", note="isolated check",
+                values=[0.1,-0.1], independent=True) | update
 
 
 class TestDocket(LocalDesk):

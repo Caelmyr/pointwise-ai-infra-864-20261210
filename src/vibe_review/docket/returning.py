@@ -19,7 +19,14 @@ def result_document(doc):
     readings = [real(value, "envelope deviation") for value in values]
     mean = fsum(readings) / len(readings) if readings else None
     rms = sqrt(fsum(value ** 2 for value in readings) / len(readings)) if readings else None
-    return dict(verdict=verdict, source=serial, note=note, values=readings, mean=mean, rms=rms)
+    independent = doc.get("independent", False)
+    if not isinstance(independent, bool):
+        raise ValueError("independent acceptance flag must be boolean")
+    capture = doc.get("capture")
+    if capture is not None:
+        capture = text(capture, "evidence capture")
+    return dict(verdict=verdict, source=serial, note=note, values=readings, mean=mean, rms=rms,
+                independent=independent, capture=capture)
 
 
 def slot_usage(jobs):

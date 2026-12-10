@@ -8,6 +8,7 @@ import sys
 from .desk import Desk, serve
 from .diagnostics.performance import bench, bench_curve, fault_replay, polarity, responses, translation
 from .diagnostics.recording import demo
+from .diagnostics.walkthrough import run_walkthrough
 from .sensing import Recording
 
 
@@ -26,6 +27,13 @@ def main():
     load.add_argument("fixture")
     load.add_argument("epoch", type=int)
     load.add_argument("recording")
+    contrast_csv = commands.add_parser("contrast-csv")
+    contrast_csv.add_argument("fixture")
+    contrast_csv.add_argument("epoch", type=int)
+    contrast_csv.add_argument("recording")
+    walk = commands.add_parser("walkthrough")
+    walk.add_argument("--out")
+    walk.add_argument("--recording", default="sample_data/burst-cycle.csv")
     diagnostics = {"bench": bench, "fault-replay": fault_replay, "scaling": bench_curve,
                    "polarity": polarity, "noise": responses, "translation": translation}
     for key in diagnostics:
@@ -53,9 +61,16 @@ def main():
                     data = demo(desk)
                 elif args.command == "request":
                     data = desk.call(args.route, json.loads(args.body))
+                elif args.command == "walkthrough":
+                    data = run_walkthrough(desk, args.recording, args.out)
                 else:
                     with open(args.recording, encoding="utf-8-sig", newline="") as stream:
-                        data = desk.review({"fixture": args.fixture, "epoch": args.epoch}, Recording.csv(stream))
+                        capture = Recording.csv(stream)
+                    if args.command == "contrast-csv":
+                        data = desk.review_contrast(
+                            {"fixture": args.fixture, "epoch": args.epoch}, capture)
+                    else:
+                        data = desk.review({"fixture": args.fixture, "epoch": args.epoch}, capture)
         print(json.dumps(data, ensure_ascii=False, allow_nan=False))
         return int(isinstance(data, dict) and data.get("matched") is False)
     except (TypeError, ValueError, KeyError, AttributeError, OSError) as exc:

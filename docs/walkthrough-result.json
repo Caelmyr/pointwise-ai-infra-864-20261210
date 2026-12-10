@@ -1,0 +1,220 @@
+{
+  "case1_drive_shift": {
+    "conclusion": "drive-shift",
+    "releaseable": true,
+    "supports_old_relation": true,
+    "pairs": [
+      {
+        "key": "p1",
+        "command": 10.0,
+        "drive_observed": 14.0,
+        "sample_observed": 7.0,
+        "command_residual": 2.0,
+        "drive_residual": 0.0
+      },
+      {
+        "key": "p2",
+        "command": 20.0,
+        "drive_observed": 24.0,
+        "sample_observed": 12.0,
+        "command_residual": 2.0,
+        "drive_residual": 0.0
+      }
+    ]
+  },
+  "case2_swapped_identities": {
+    "conclusion": "inconclusive",
+    "releaseable": false,
+    "conflicts": [
+      {
+        "key": "p1",
+        "reason": "identity-mismatch",
+        "sample_tick": 1,
+        "identified_tick": 2,
+        "rival_keys": [
+          "p2"
+        ]
+      },
+      {
+        "key": "p2",
+        "reason": "identity-mismatch",
+        "sample_tick": 2,
+        "identified_tick": 1,
+        "rival_keys": [
+          "p1"
+        ]
+      }
+    ],
+    "raw_pair_pairs": 0,
+    "evidence_gaps": [
+      "conflicting-pairing",
+      "partial-amplitude-coverage"
+    ]
+  },
+  "case3_nominal_drive": {
+    "conclusion": "specimen-deviation",
+    "releaseable": false,
+    "outside_drive_residual": [
+      "p1",
+      "p2"
+    ],
+    "pairs": [
+      {
+        "key": "p1",
+        "drive_residual": 2.0
+      },
+      {
+        "key": "p2",
+        "drive_residual": 2.0
+      }
+    ]
+  },
+  "case4_deficient_evidence": {
+    "conclusion": "inconclusive",
+    "evidence_gaps": [
+      "missing-drive-reference",
+      "zero-weight-evidence",
+      "ownership-conflict",
+      "partial-amplitude-coverage"
+    ],
+    "coverage": {
+      "paired": 0,
+      "amplitudes": [],
+      "paired_keys": [],
+      "sample_active": 1,
+      "drive_active": 0,
+      "drive_only": [],
+      "missing_references": [
+        {
+          "key": "n1",
+          "tick": 1,
+          "reason": "ownership",
+          "foreign_scope": {
+            "fixture": "bench-4",
+            "specimen": "pad-4",
+            "epoch": 3
+          }
+        }
+      ],
+      "masked": [
+        {
+          "key": "n2",
+          "channel": "sample",
+          "reason": "zero-weight",
+          "tick": 2,
+          "scope": {
+            "fixture": "bench-4",
+            "specimen": "pad-4",
+            "epoch": 4
+          }
+        },
+        {
+          "key": "n2",
+          "channel": "drive",
+          "reason": "zero-weight",
+          "tick": 2,
+          "scope": {
+            "fixture": "bench-4",
+            "specimen": "pad-4",
+            "epoch": 4
+          }
+        }
+      ],
+      "ownership": [
+        {
+          "key": "n1",
+          "channel": "drive",
+          "reason": "ownership",
+          "tick": 1,
+          "scope": {
+            "fixture": "bench-4",
+            "specimen": "pad-4",
+            "epoch": 3
+          }
+        }
+      ]
+    },
+    "decision": {
+      "action": "sweep",
+      "rationale": "the mounting evidence is conflicting or incomplete; a two-amplitude sweep is the only action that can renew the mounting epoch's applicability",
+      "considered": [
+        "sweep",
+        "piece"
+      ],
+      "conclusion": "inconclusive",
+      "evidence_gaps": [
+        "missing-drive-reference",
+        "zero-weight-evidence",
+        "ownership-conflict",
+        "partial-amplitude-coverage"
+      ],
+      "releaseable": false
+    },
+    "quota_rejection": "machine slot for this fixture and shift is already consumed",
+    "sweep_capture": {
+      "id": "sweep-epoch4",
+      "fixture": "bench-4",
+      "specimen": "pad-4",
+      "epoch": 4,
+      "digest": "78bd84ab7550a31abf93324fdfb27818206da6c129fa4b2eb9ffaef590edc92d",
+      "count": 4
+    },
+    "sweep_conclusion": "drive-shift",
+    "job": {
+      "id": "extra-slot",
+      "parent": "3e8ca268c5f2e2c9c7e2f954237b72c000a8a5ec817e6587",
+      "kind": "sweep",
+      "shift": "night",
+      "operator": "rae",
+      "result": {
+        "capture": "sweep-epoch4",
+        "independent": false,
+        "mean": null,
+        "note": "two-amplitude recertification",
+        "rms": null,
+        "source": "bench-4-drive-cell",
+        "values": [],
+        "verdict": "within-limit"
+      },
+      "updated_epoch": 4,
+      "scope": {
+        "fixture": "bench-4",
+        "epoch": 4,
+        "specimen": "pad-4"
+      },
+      "requirement": {
+        "epoch": 4,
+        "fixture": "bench-4",
+        "kind": "sweep",
+        "min_amplitudes": 2,
+        "needs_independent_instrument": false,
+        "needs_two_channel": true,
+        "specimen": "pad-4"
+      }
+    },
+    "disposition_epoch4": [
+      {
+        "specimen": "pad-4",
+        "status": "cleared",
+        "job": "extra-slot"
+      }
+    ],
+    "returned_epoch": 4
+  },
+  "case5_remount": {
+    "legacy_job_scope": {
+      "fixture": "bench-4",
+      "epoch": 3,
+      "specimen": "pad-4"
+    },
+    "legacy_updated_epoch": 3,
+    "disposition_epoch3": [
+      {
+        "specimen": "pad-4",
+        "status": "hold",
+        "job": "legacy-ticket"
+      }
+    ],
+    "disposition_epoch5": []
+  }
+}
